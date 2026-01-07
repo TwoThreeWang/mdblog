@@ -51,37 +51,21 @@
 
 
 ```text
-
 mdblog/
-
 ├── admin/                  # 后台管理系统
-
 │   ├── layouts/            # 后台模板 (支持公共 Header/Footer)
-
 │   └── static/             # 后台静态资源
-
 ├── content/                # 内容存储
-
 │   ├── blog/               # 博客文章 (按分类文件夹存储)
-
 │   └── page/               # 独立页面 (.md)
-
 ├── internal/               # 核心逻辑
-
 │   ├── pkg/                # 功能包 (Config, Markdown, Page, Store 等)
-
 │   ├── router/             # 路由定义
-
 │   └── theme/              # 模板渲染逻辑
-
 ├── themes/                 # 主题目录
-
 │   └── pure/               # 默认主题
-
 ├── config.yaml             # 站点全局配置
-
 └── main.go                 # 入口文件
-
 ```
 
 ## ⚡ 快速开始
