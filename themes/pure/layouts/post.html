@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}{{ Post.Title }} - {{ Site.Title }}{% endblock %}
+
+{% block content %}
+<article class="article">
+    <header class="post-header">
+        <div class="post-meta">{{ Post.Date|date:"2006年01月02日" }} · {{ Post.Category }}</div>
+        <h1>{{ Post.Title }}</h1>
+        <div class="tags">
+            {% for tag in Post.Tags %}
+            <span class="tag">#{{ tag }}</span>
+            {% endfor %}
+        </div>
+    </header>
+
+    <div class="content">
+        {{ Content|safe }}
+    </div>
+</article>
+{% endblock %}

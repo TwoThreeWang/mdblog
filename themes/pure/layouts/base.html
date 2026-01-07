@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ Site.Title }}{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container nav-wrapper">
+            <a href="/" class="logo">{{ Site.Title }}</a>
+
+            <input id="nav-toggle" type="checkbox" class="nav-toggle-checkbox">
+            <label for="nav-toggle" class="nav-toggle-btn" aria-label="Menu">
+                <i class="fa-solid fa-bars"></i>
+            </label>
+
+            <nav class="site-nav">
+                <a href="/" class="nav-link">首页</a>
+                <details class="nav-cats">
+                    <summary class="nav-link">分类</summary>
+                    <div class="nav-cats-menu">
+                        <a href="/categories" class="nav-menu-link">所有分类</a>
+                        {% for c in NavCategories %}
+                        <a href="/category/{{ c.Name|urlencode }}" class="nav-menu-link">{{ c.Name }} ({{ c.PostCount }})</a>
+                        {% endfor %}
+                    </div>
+                </details>
+            </nav>
+
+            <form action="/search" method="GET" class="search-form">
+                <button type="submit"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <input type="text" name="q" placeholder="Search..." value="{{ Query }}">
+            </form>
+        </div>
+    </header>
+
+    <main class="container main">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 {{ Site.Title }}. <br><span class="footer-muted">Powered by mdblog.</span></p>
+        </div>
+    </footer>
+</body>
+</html>
