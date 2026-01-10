@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Categories | {{ Site.Title }}{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <h1>Categories</h1>
+</header>
+<ul class="terms-tags">
+    {% for c in Categories %}
+    <li>
+        <a href="/categories/{{ c.Name }}">{{ c.Name }} <sup><strong><sup>{{ c.PostCount }}</sup></strong></sup> </a>
+    </li>
+    {% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}{{ Category }} | {{ Site.Title }}{% endblock %}
+
+{% block body_class %}list{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    {# 面包屑导航 #}
+    <div class="breadcrumbs">
+        <a href="/">首页</a>
+        &nbsp;»&nbsp;
+        <span>{{ Category }}</span>
+    </div>
+    <h1>{{ Category }}</h1>
+    {% if CategoryDescription %}
+    <div class="post-description">
+        {{ CategoryDescription }}
+    </div>
+    {% endif %}
+</header>
+
+{# 该分类下的文章列表 #}
+{% for post in Posts %}
+<article class="post-entry">
+    {# 封面图 #}
+    <figure class="entry-cover">
+        {% if post.CoverImage %}
+        <img loading="lazy" src="{{ post.CoverImage }}" alt="{{ post.Title }}">
+        {% else %}
+        <img loading="lazy" src="/static/default_cover.svg" alt="{{ post.Title }}">
+        {% endif %}
+    </figure>
+
+    <div class="post-info">
+        <header class="entry-header">
+            <h2 class="entry-hint-parent text-container">
+                {{ post.Title }}
+            </h2>
+        </header>
+
+        {% if post.Summary %}
+        <div class="entry-content">
+            <p>{{ post.Summary }}{% if post.Summary|length > 100 %}...{% endif %}</p>
+        </div>
+        {% endif %}
+
+        <footer class="entry-footer">
+            <span title="{{ post.Date|date:'2006-01-02 15:04:05' }}">
+                {{ post.Date|date:'2006-01-02' }}
+            </span>
+            &nbsp;·&nbsp;
+            <span>{{ post.ReadingTime }} 分钟</span>
+            &nbsp;·&nbsp;
+            <span>{{ post.WordCount }} 字</span>
+        </footer>
+    </div>
+
+    <a class="entry-link" aria-label="post link to {{ post.Title }}"
+        href="/{{ post.Category }}/{{ post.Slug }}.html"></a>
+</article>
+{% endfor %}
+
+{# 分页 #}
+{% if Pagination %}
+<footer class="page-footer">
+    <nav class="pagination">
+        {% if Pagination.HasPrev %}
+        <a class="prev" href="{{ Pagination.PrevURL }}">
+            «&nbsp;上一页
+        </a>
+        {% endif %}
+
+        <span class="page-info">{{ Pagination.CurrentPage }} / {{ Pagination.TotalPages }}</span>
+
+        {% if Pagination.HasNext %}
+        <a class="next" href="{{ Pagination.NextURL }}">
+            下一页&nbsp;»
+        </a>
+        {% endif %}
+    </nav>
+</footer>
+{% endif %}
+{% endblock %}

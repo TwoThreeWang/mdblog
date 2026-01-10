@@ -11,7 +11,7 @@ import (
 type Config struct {
 	Site          SiteConfig
 	Theme         string
-	PostsPerPage  int    `mapstructure:"posts_per_page"`
+	PostsPerPage  int `mapstructure:"posts_per_page"`
 	Search        SearchConfig
 	AdminUsername string
 	AdminPassword string
@@ -55,6 +55,16 @@ func InitConfig() {
 	AppConfig.Port = os.Getenv("PORT")
 	if AppConfig.Port == "" {
 		AppConfig.Port = "8080"
+	}
+
+	// Set default admin credentials if not set
+	if AppConfig.AdminUsername == "" {
+		AppConfig.AdminUsername = "admin"
+		log.Println("Warning: ADMIN_USERNAME not set, using default: 'admin'")
+	}
+	if AppConfig.AdminPassword == "" {
+		AppConfig.AdminPassword = "admin"
+		log.Println("Warning: ADMIN_PASSWORD not set, using default: 'admin'")
 	}
 }
 

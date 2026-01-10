@@ -20,13 +20,24 @@ func SetupRouter() *gin.Engine {
 	r.Static("/static", filepath.Join("themes", pkg.AppConfig.Theme, "static"))
 	r.Static("/admin-static", "admin/static")
 
-	// Frontend routes
+	// Frontend routes - 首页（第一页）
 	r.GET("/", func(c *gin.Context) {
-		theme.Render(c, "index.html", gin.H{
-			"Posts": pkg.Posts,
-		})
+		renderHomePage(c, 1)
 	})
 
+	// 首页分页 /page/:num/
+	r.GET("/page/:num", func(c *gin.Context) {
+		numStr := c.Param("num")
+		page, err := strconv.Atoi(numStr)
+		if err != nil || page < 1 {
+			// 非数字或无效页码，返回 404
+			theme.Render(c, "404.html", gin.H{})
+			return
+		}
+		renderHomePage(c, page)
+	})
+
+	// 分类列表页
 	r.GET("/categories", func(c *gin.Context) {
 		cats, _ := pkg.ListCategories()
 		sort.Slice(cats, func(i, j int) bool {
@@ -37,34 +48,28 @@ func SetupRouter() *gin.Engine {
 		})
 	})
 
-	r.GET("/category/:name", func(c *gin.Context) {
-		name := c.Param("name")
-		var posts []*pkg.Post
-		for _, p := range pkg.Posts {
-			if p.Category == name {
-				posts = append(posts, p)
-			}
-		}
-		sort.Slice(posts, func(i, j int) bool {
-			if posts[i].Date.Equal(posts[j].Date) {
-				return posts[i].Title < posts[j].Title
-			}
-			return posts[i].Date.After(posts[j].Date)
-		})
-
-		theme.Render(c, "category.html", gin.H{
-			"Category": name,
-			"Posts":    posts,
-		})
+	// 分类文章列表页（第一页）
+	r.GET("/categories/:name", func(c *gin.Context) {
+		renderCategoryPage(c, c.Param("name"), 1)
 	})
 
-	// 1. Pages logic: /page/:slug.html -> /page/*path
-	r.GET("/page/*path", func(c *gin.Context) {
-		path := c.Param("path") // e.g., "/about.html"
+	// 分类文章列表分页 /categories/:name/page/:num
+	r.GET("/categories/:name/page/:num", func(c *gin.Context) {
+		page, _ := strconv.Atoi(c.Param("num"))
+		if page < 1 {
+			page = 1
+		}
+		renderCategoryPage(c, c.Param("name"), page)
+	})
 
-		// Clean the slug: remove leading slash and .html suffix
-		slug := strings.TrimPrefix(path, "/")
-		slug = strings.TrimSuffix(slug, ".html")
+	// 保留旧路由兼容
+	r.GET("/category/:name", func(c *gin.Context) {
+		c.Redirect(301, "/categories/"+c.Param("name"))
+	})
+
+	// 1. Pages logic: /p/:slug (静态页面，使用 /p/ 避免与分页路由 /page/:num 冲突)
+	r.GET("/p/:slug", func(c *gin.Context) {
+		slug := c.Param("slug")
 
 		pages, _ := pkg.ListPages()
 		var foundPage *pkg.Page
@@ -92,6 +97,38 @@ func SetupRouter() *gin.Engine {
 	})
 
 	// 2. Articles logic: /:category/:slug.html -> /:category/*path
+	r.GET("/search", func(c *gin.Context) {
+		query := c.Query("q")
+		foundPosts, _ := pkg.SearchPosts(query)
+		theme.Render(c, "search.html", gin.H{
+			"Posts": foundPosts,
+			"Query": query,
+		})
+	})
+
+	// 标签搜索路由 /tags/:keyword
+	r.GET("/tags/:keyword", func(c *gin.Context) {
+		keyword := c.Param("keyword")
+		var foundPosts []*pkg.Post
+		for _, p := range pkg.Posts {
+			for _, tag := range p.Tags {
+				if strings.EqualFold(tag, keyword) {
+					foundPosts = append(foundPosts, p)
+					break
+				}
+			}
+		}
+		// 按时间倒序排列
+		sort.Slice(foundPosts, func(i, j int) bool {
+			return foundPosts[i].Date.After(foundPosts[j].Date)
+		})
+		theme.Render(c, "search.html", gin.H{
+			"Posts": foundPosts,
+			"Query": keyword,
+		})
+	})
+
+	// 2. Articles logic: /:category/:slug.html -> /:category/*path
 	r.GET("/:category/*path", func(c *gin.Context) {
 		category := c.Param("category")
 		path := c.Param("path") // e.g. "/hello-world.html"
@@ -107,10 +144,6 @@ func SetupRouter() *gin.Engine {
 		if !ok {
 			// 增加调试信息
 			fmt.Printf("[DEBUG] 404 access: RequestPath=%s, ParsedKey=%s\n", c.Request.URL.Path, key)
-			// fmt.Println("Available keys in PostsMap:")
-			// for k := range pkg.PostsMap {
-			// 	fmt.Println(" - ", k)
-			// }
 			theme.Render(c, "404.html", gin.H{})
 			return
 		}
@@ -122,13 +155,40 @@ func SetupRouter() *gin.Engine {
 		})
 	})
 
-	r.GET("/search", func(c *gin.Context) {
-		query := c.Query("q")
-		foundPosts, _ := pkg.SearchPosts(query)
-		theme.Render(c, "search.html", gin.H{
-			"Posts": foundPosts,
-			"Query": query,
-		})
+	r.GET("/rss.xml", func(c *gin.Context) {
+		rss, err := pkg.GenerateRSS(pkg.Posts, pkg.AppConfig.Site.BaseURL)
+		if err != nil {
+			c.String(http.StatusInternalServerError, err.Error())
+			return
+		}
+		c.Header("Content-Type", "application/xml; charset=utf-8")
+		c.String(http.StatusOK, rss)
+	})
+
+	// 动态 Sitemap 路由，支持主索引和分类子索引
+	r.GET("/sitemap:suffix", func(c *gin.Context) {
+		suffix := c.Param("suffix")
+		// 只处理 .xml 结尾的请求，如 /sitemap.xml 或 /sitemap-tech.xml
+		if !strings.HasSuffix(suffix, ".xml") {
+			c.Status(http.StatusNotFound)
+			return
+		}
+
+		fileName := "sitemap" + suffix
+		sitemaps, err := pkg.GenerateSitemap(pkg.Posts, pkg.AppConfig.Site.BaseURL)
+		if err != nil {
+			c.String(http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		content, ok := sitemaps[fileName]
+		if !ok {
+			c.Status(http.StatusNotFound)
+			return
+		}
+
+		c.Header("Content-Type", "application/xml; charset=utf-8")
+		c.String(http.StatusOK, content)
 	})
 
 	// Admin routes
@@ -326,7 +386,7 @@ func SetupRouter() *gin.Engine {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
-		
+
 		// Reload theme templates in case theme changed
 		theme.InitPongo2()
 
@@ -334,4 +394,106 @@ func SetupRouter() *gin.Engine {
 	})
 
 	return r
+}
+
+// renderHomePage 渲染首页（带分页）
+func renderHomePage(c *gin.Context, page int) {
+	// 复制文章列表并按时间倒序排列
+	posts := make([]*pkg.Post, len(pkg.Posts))
+	copy(posts, pkg.Posts)
+	sort.Slice(posts, func(i, j int) bool {
+		return posts[i].Date.After(posts[j].Date)
+	})
+
+	postsPerPage := 10
+	totalPosts := len(posts)
+	totalPages := (totalPosts + postsPerPage - 1) / postsPerPage
+	if totalPages < 1 {
+		totalPages = 1
+	}
+
+	// 计算当前页的文章范围
+	start := (page - 1) * postsPerPage
+	end := start + postsPerPage
+	if start >= totalPosts {
+		start = 0
+		end = postsPerPage
+		page = 1
+	}
+	if end > totalPosts {
+		end = totalPosts
+	}
+	pagePosts := posts[start:end]
+
+	// 分页信息
+	prevURL := "/"
+	if page > 2 {
+		prevURL = fmt.Sprintf("/page/%d", page-1)
+	}
+	pagination := gin.H{
+		"CurrentPage": page,
+		"TotalPages":  totalPages,
+		"HasPrev":     page > 1,
+		"HasNext":     page < totalPages,
+		"PrevURL":     prevURL,
+		"NextURL":     fmt.Sprintf("/page/%d", page+1),
+	}
+
+	theme.Render(c, "index.html", gin.H{
+		"Posts":      pagePosts,
+		"Pagination": pagination,
+	})
+}
+
+// renderCategoryPage 渲染分类文章列表页（带分页）
+func renderCategoryPage(c *gin.Context, name string, page int) {
+	var posts []*pkg.Post
+	for _, p := range pkg.Posts {
+		if p.Category == name {
+			posts = append(posts, p)
+		}
+	}
+	sort.Slice(posts, func(i, j int) bool {
+		return posts[i].Date.After(posts[j].Date)
+	})
+
+	postsPerPage := 10
+	totalPosts := len(posts)
+	totalPages := (totalPosts + postsPerPage - 1) / postsPerPage
+	if totalPages < 1 {
+		totalPages = 1
+	}
+
+	// 计算当前页的文章范围
+	start := (page - 1) * postsPerPage
+	end := start + postsPerPage
+	if start >= totalPosts {
+		start = 0
+		end = postsPerPage
+		page = 1
+	}
+	if end > totalPosts {
+		end = totalPosts
+	}
+	pagePosts := posts[start:end]
+
+	// 分页信息
+	prevURL := fmt.Sprintf("/categories/%s", name)
+	if page > 2 {
+		prevURL = fmt.Sprintf("/categories/%s/page/%d", name, page-1)
+	}
+	pagination := gin.H{
+		"CurrentPage": page,
+		"TotalPages":  totalPages,
+		"HasPrev":     page > 1,
+		"HasNext":     page < totalPages,
+		"PrevURL":     prevURL,
+		"NextURL":     fmt.Sprintf("/categories/%s/page/%d", name, page+1),
+	}
+
+	theme.Render(c, "category.html", gin.H{
+		"Category":   name,
+		"Posts":      pagePosts,
+		"Pagination": pagination,
+	})
 }

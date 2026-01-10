@@ -18,7 +18,7 @@ var (
 
 	// ContentCache 缓存已解析的 HTML 内容
 	// Key: FilePath, Value: string (HTML)
-	contentCache sync.Map 
+	contentCache sync.Map
 )
 
 func InitStore() {
@@ -40,7 +40,7 @@ func LoadAllPosts() {
 		if err != nil || info.IsDir() || filepath.Ext(path) != ".md" {
 			return nil
 		}
-		
+
 		post, err := ParseMarkdownFile(path)
 		if err != nil {
 			return nil
@@ -82,16 +82,21 @@ func InvalidateCache(filePath string) {
 
 func InitSearchIndex() {
 	indexPath := AppConfig.Search.IndexPath
-	if Index != nil { Index.Close() }
+	if Index != nil {
+		Index.Close()
+	}
 	os.RemoveAll(indexPath)
 
 	mapping := bleve.NewIndexMapping()
 	var err error
 	Index, err = bleve.New(indexPath, mapping)
-	if err != nil { log.Fatalf("Error creating index: %v", err) }
+	if err != nil {
+		log.Fatalf("Error creating index: %v", err)
+	}
 
 	for _, post := range Posts {
-		Index.Index(post.Slug, post)
+		key := strings.ToLower(post.Category + "/" + post.Slug)
+		Index.Index(key, post)
 	}
 }
 
@@ -99,32 +104,18 @@ func SearchPosts(query string) ([]*Post, error) {
 	searchQuery := bleve.NewMatchQuery(query)
 	searchRequest := bleve.NewSearchRequest(searchQuery)
 	results, err := Index.Search(searchRequest)
-	if err != nil { return nil, err }
-
-		var foundPosts []*Post
-
-		for _, hit := range results.Hits {
-
-			// 注意：这里的 hit.ID 可能需要根据索引时的 key 调整
-
-			// 简单处理：遍历 PostsMap 寻找匹配
-
-			for _, post := range Posts {
-
-				if post.Slug == hit.ID {
-
-					foundPosts = append(foundPosts, post)
-
-					break
-
-				}
-
-			}
-
-		}
-
-		return foundPosts, nil
-
+	if err != nil {
+		return nil, err
 	}
 
-	
+	var foundPosts []*Post
+
+	for _, hit := range results.Hits {
+		if post, ok := PostsMap[hit.ID]; ok {
+			foundPosts = append(foundPosts, post)
+		}
+	}
+
+	return foundPosts, nil
+
+}

@@ -1,0 +1,20 @@
+{{- define "main" }}
+<div class="not-found">404</div>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // 获取当前 URL
+        var currentUrl = window.location.href;
+
+        // 如果 URL 包含 ".html"
+        if (currentUrl.includes(".html")) {
+            // 删除 ".html" 后面的内容
+            var newUrl = currentUrl.split(".html");
+            console.log(newUrl)
+            if(newUrl[1]!==""){
+            	console.log(newUrl[0]+".html");
+            	window.location.href = newUrl[0]+".html";
+            }
+        }
+    });
+</script>
+{{- end }}{{/* end main */ -}}

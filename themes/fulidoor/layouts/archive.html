@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}归档 | {{ Site.Title }}{% endblock %}
+
+{% block body_class %}list{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <h1>归档</h1>
+    {% if Site.Description %}
+    <div class="post-description">
+        按时间归档的所有文章
+    </div>
+    {% endif %}
+</header>
+
+{# 按年份分组 #}
+{% for year, months in Archives %}
+<div class="archive-year">
+    <h2 class="archive-year-header">
+        {{ year }}<sup class="archive-count">&nbsp;&nbsp;{{ months|sum_posts }}</sup>
+    </h2>
+
+    {# 按月份分组 #}
+    {% for month, posts in months %}
+    <div class="archive-month">
+        <h3 class="archive-month-header">{{ month }}<sup class="archive-count">&nbsp;&nbsp;{{ posts|length }}</sup></h3>
+        <div class="archive-posts">
+            {% for post in posts %}
+            <div class="archive-entry">
+                <h3 class="archive-entry-title entry-hint-parent">
+                    {{ post.Title }}
+                </h3>
+                <div class="archive-meta">
+                    <span>{{ post.Date|date:'01-02' }}</span>
+                    &nbsp;·&nbsp;
+                    <span>{{ post.ReadingTime }} 分钟</span>
+                </div>
+                <a class="entry-link" aria-label="post link to {{ post.Title }}"
+                    href="/{{ post.Category }}/{{ post.Slug }}.html"></a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

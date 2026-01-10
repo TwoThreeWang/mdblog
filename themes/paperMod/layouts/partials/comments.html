@@ -1,0 +1,19 @@
+{{- /* Comments area start */ -}}
+{{- /* to add comments read => https://gohugo.io/content-management/comments/ */ -}}
+{{- /* Comments area end */ -}}
+<!-- 
+<link href="https://talk.fulidoor.com/dist/Artalk.css" rel="stylesheet">
+<script src="https://talk.fulidoor.com/dist/Artalk.js"></script> -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/artalk/2.9.1/Artalk.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/artalk/2.9.1/Artalk.js"></script>
+<!-- Artalk -->
+<div id="Comments"></div>
+<script>
+  Artalk.init({
+    el:        '#Comments',              // 绑定元素的 Selector
+    pageKey:   '{{ .RelPermalink }}',                // 固定链接 (留空自动获取)
+    pageTitle: '{{ .Title }}',
+    server:    'https://talk.fulidoor.com/',
+    site:      '福利门',
+  })
+</script>

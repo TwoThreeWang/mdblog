@@ -1,0 +1,14 @@
+services:
+  mdblog:
+    build: .
+    container_name: mdblog
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./content:/app/content
+      - ./config.yaml:/app/config.yaml
+    environment:
+      - GIN_MODE=release
+      - ADMIN_USERNAME=admin
+      - ADMIN_PASSWORD=admin888
+    restart: unless-stopped
