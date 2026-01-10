@@ -149,9 +149,11 @@ func SetupRouter() *gin.Engine {
 		}
 
 		content := pkg.GetCachedContent(post)
+		relatedPosts := pkg.GetRelatedPosts(post, 12)
 		theme.Render(c, "post.html", gin.H{
-			"Post":    post,
-			"Content": content,
+			"Post":         post,
+			"Content":      content,
+			"RelatedPosts": relatedPosts,
 		})
 	})
 

@@ -12,8 +12,11 @@ import (
 
 	"github.com/yuin/goldmark"
 	meta "github.com/yuin/goldmark-meta"
+	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/parser"
+	"github.com/yuin/goldmark/renderer"
 	"github.com/yuin/goldmark/renderer/html"
+	"github.com/yuin/goldmark/util"
 )
 
 type Post struct {
@@ -39,9 +42,78 @@ func InitMarkdown() {
 		),
 		goldmark.WithRendererOptions(
 			html.WithUnsafe(),
+			renderer.WithNodeRenderers(
+				util.Prioritized(NewCustomRenderer(), 100),
+			),
 		),
 	)
 }
+
+type CustomRenderer struct {
+	html.Config
+}
+
+func NewCustomRenderer() renderer.NodeRenderer {
+	return &CustomRenderer{
+		Config: html.NewConfig(),
+	}
+}
+
+func (r *CustomRenderer) Render(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+	switch n := node.(type) {
+	case *ast.Link:
+		if entering {
+			_, _ = w.WriteString("<a href=\"")
+			_, _ = w.Write(util.EscapeHTML(n.Destination))
+			_, _ = w.WriteString("\"")
+			if n.Title != nil {
+				_, _ = w.WriteString(" title=\"")
+				_, _ = w.Write(util.EscapeHTML(n.Title))
+				_, _ = w.WriteString("\"")
+			}
+			// 注入自定义属性
+			_, _ = w.WriteString(" target=\"_blank\" rel=\"noopener nofollow\">")
+		} else {
+			_, _ = w.WriteString("</a>")
+		}
+	case *ast.Image:
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		_, _ = w.WriteString("<img src=\"")
+		_, _ = w.Write(util.EscapeHTML(n.Destination))
+		_, _ = w.WriteString("\" alt=\"")
+		r.renderTexts(w, source, n)
+		_, _ = w.WriteString("\"")
+		if n.Title != nil {
+			_, _ = w.WriteString(" title=\"")
+			_, _ = w.Write(util.EscapeHTML(n.Title))
+			_, _ = w.WriteString("\"")
+		}
+		// 注入自定义属性
+		_, _ = w.WriteString(" referrerpolicy=\"no-referrer\" onerror=\"this.src='/static/default_cover.svg';this.onerror=null;\">")
+		return ast.WalkSkipChildren, nil
+	}
+	return ast.WalkContinue, nil
+}
+
+func (r *CustomRenderer) renderTexts(w util.BufWriter, source []byte, n ast.Node) {
+	for c := n.FirstChild(); c != nil; c = c.NextSibling() {
+		if c.Kind() == ast.KindText {
+			t := c.(*ast.Text)
+			_, _ = w.Write(util.EscapeHTML(t.Segment.Value(source)))
+		} else {
+			r.renderTexts(w, source, c)
+		}
+	}
+}
+
+func (r *CustomRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
+	reg.Register(ast.KindLink, r.Render)
+	reg.Register(ast.KindImage, r.Render)
+}
+
+func (r *CustomRenderer) AddOptions(...renderer.Option) {}
 
 // ParseMarkdownMeta 只解析 frontmatter 元数据，不解析正文内容
 // 用于启动时快速加载文章列表，Content 按需延迟加载

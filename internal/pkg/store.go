@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 
@@ -118,4 +119,117 @@ func SearchPosts(query string) ([]*Post, error) {
 
 	return foundPosts, nil
 
+}
+
+// GetRelatedPosts 基于标签相似度获取相关文章
+// 优先返回标签重叠最多的文章，不足时用同分类最新文章补充
+func GetRelatedPosts(currentPost *Post, limit int) []*Post {
+	type postScore struct {
+		post  *Post
+		score int
+	}
+
+	var scores []postScore
+
+	// 计算每篇文章与当前文章的标签交集数
+	for _, post := range Posts {
+		// 排除自身
+		if post.Slug == currentPost.Slug && post.Category == currentPost.Category {
+			continue
+		}
+
+		score := 0
+		for _, tag := range currentPost.Tags {
+			for _, otherTag := range post.Tags {
+				if tag == otherTag {
+					score++
+					break // 每个标签只计一次
+				}
+			}
+		}
+
+		// 同分类加分
+		if post.Category == currentPost.Category {
+			score += 1
+		}
+
+		if score > 0 {
+			scores = append(scores, postScore{post: post, score: score})
+		}
+	}
+
+	// 按分数降序排序，分数相同按时间降序
+	sort.Slice(scores, func(i, j int) bool {
+		if scores[i].score != scores[j].score {
+			return scores[i].score > scores[j].score
+		}
+		return scores[i].post.Date.After(scores[j].post.Date)
+	})
+
+	// 收集结果
+	var result []*Post
+	seen := make(map[string]bool)
+
+	for _, ps := range scores {
+		key := ps.post.Category + "/" + ps.post.Slug
+		if !seen[key] {
+			result = append(result, ps.post)
+			seen[key] = true
+		}
+		if len(result) >= limit {
+			break
+		}
+	}
+
+	// 如果结果不足，用同分类最新文章补充
+	if len(result) < limit {
+		var sameCatPosts []*Post
+		for _, post := range Posts {
+			if post.Category == currentPost.Category &&
+				!(post.Slug == currentPost.Slug) {
+				key := post.Category + "/" + post.Slug
+				if !seen[key] {
+					sameCatPosts = append(sameCatPosts, post)
+				}
+			}
+		}
+		// 按时间降序
+		sort.Slice(sameCatPosts, func(i, j int) bool {
+			return sameCatPosts[i].Date.After(sameCatPosts[j].Date)
+		})
+		for _, post := range sameCatPosts {
+			key := post.Category + "/" + post.Slug
+			if !seen[key] {
+				result = append(result, post)
+				seen[key] = true
+			}
+			if len(result) >= limit {
+				break
+			}
+		}
+	}
+
+	// 仍不足则用最新文章补充
+	if len(result) < limit {
+		allPosts := make([]*Post, len(Posts))
+		copy(allPosts, Posts)
+		sort.Slice(allPosts, func(i, j int) bool {
+			return allPosts[i].Date.After(allPosts[j].Date)
+		})
+		for _, post := range allPosts {
+			if post.Slug == currentPost.Slug && post.Category == currentPost.Category {
+				continue
+			}
+			key := post.Category + "/" + post.Slug
+			if !seen[key] {
+				result = append(result, post)
+				seen[key] = true
+			}
+			if len(result) >= limit {
+				break
+			}
+		}
+	}
+
+	return result
 }

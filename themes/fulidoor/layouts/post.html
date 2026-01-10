@@ -145,20 +145,23 @@
 
         {# 相关文章推荐 #}
         {% if RelatedPosts %}
-        <br>
-        <h2>👋 相关阅读</h2>
-        <div class="container">
-            {% for related in RelatedPosts %}
-            <a href="/{{ related.Category }}/{{ related.Slug }}.html">
-                {% if related.CoverImage %}
-                <img src="{{ related.CoverImage }}" class="postImage" alt="{{ related.Title }}">
-                {% else %}
-                <img src="/static/default_cover.svg" class="postImage" alt="{{ related.Title }}">
-                {% endif %}
-                {{ related.Title }}
-            </a>
-            {% endfor %}
-        </div>
+        <section class="related-posts">
+            <h2>👋 相关阅读</h2>
+            <div class="related-grid">
+                {% for related in RelatedPosts %}
+                <a href="/{{ related.Category }}/{{ related.Slug }}.html" class="related-card">
+                    <div class="related-cover">
+                        {% if related.CoverImage %}
+                        <img src="{{ related.CoverImage }}" alt="{{ related.Title }}" loading="lazy">
+                        {% else %}
+                        <img src="/static/default_cover.svg" alt="{{ related.Title }}" loading="lazy">
+                        {% endif %}
+                    </div>
+                    <p class="related-title">{{ related.Title }}</p>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
         {% endif %}
     </footer>
 </article>
