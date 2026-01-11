@@ -2,9 +2,38 @@
 
 {% block title %}{{ Post.Title }} | {{ Site.Title }}{% endblock %}
 
-{% block description %}{{ Post.Summary }}{% endblock %}
+{% block keywords %}{% if Post.Keywords %}{{ Post.Keywords|join:"," }}{% else %}{{ Post.Tags|join:"," }}{% endif %}{% endblock %}
+
+{% block description %}{% if Post.Description %}{{ Post.Description }}{% else %}{{ Post.Summary }}{% endif %}{% endblock %}
 
 {% block canonical %}{{ Site.BaseURL }}/{{ Post.Category }}/{{ Post.Slug }}.html{% endblock %}
+
+{% block og_title %}{{ Post.Title }} | {{ Site.Title }}{% endblock %}
+{% block og_description %}{% if Post.Description %}{{ Post.Description }}{% else %}{{ Post.Summary }}{% endif %}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_url %}{{ Site.BaseURL }}/{{ Post.Category }}/{{ Post.Slug }}.html{% endblock %}
+{% block og_image %}{% if Post.CoverImage %}{{ Post.CoverImage }}{% else %}{{ Site.BaseURL }}/static/default_cover.svg{% endif %}{% endblock %}
+
+{% block twitter_title %}{{ Post.Title }} | {{ Site.Title }}{% endblock %}
+{% block twitter_description %}{% if Post.Description %}{{ Post.Description }}{% else %}{{ Post.Summary }}{% endif %}{% endblock %}
+{% block twitter_image %}{% if Post.CoverImage %}{{ Post.CoverImage }}{% else %}{{ Site.BaseURL }}/static/default_cover.svg{% endif %}{% endblock %}
+
+{% block head %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "{{ Post.Title }}",
+  "image": "{% if Post.CoverImage %}{{ Post.CoverImage }}{% else %}{{ Site.BaseURL }}/static/default_cover.svg{% endif %}",
+  "datePublished": "{{ Post.Date|date:'2006-01-02T15:04:05Z07:00' }}",
+  "author": {
+    "@type": "Person",
+    "name": "{{ Site.Author }}"
+  },
+  "description": "{% if Post.Description %}{{ Post.Description }}{% else %}{{ Post.Summary }}{% endif %}"
+}
+</script>
+{% endblock %}
 
 {% block body_class %}{% endblock %}
 

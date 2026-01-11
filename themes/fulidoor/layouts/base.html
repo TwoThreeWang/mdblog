@@ -11,9 +11,24 @@
     <title>{% block title %}{{ Site.Title }}{% endblock %}</title>
 
     {# SEO Meta #}
+    <meta name="keywords" content="{% block keywords %}{{ Site.Keywords }}{% endblock %}">
     <meta name="description" content="{% block description %}{{ Site.Description }}{% endblock %}">
     <meta name="author" content="{{ Site.Author }}">
     <link rel="canonical" href="{% block canonical %}{{ Site.BaseURL }}{% endblock %}">
+
+    {# Open Graph #}
+    <meta property="og:title" content="{% block og_title %}{{ Site.Title }}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}{{ Site.Description }}{% endblock %}">
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:url" content="{% block og_url %}{{ Site.BaseURL }}{% endblock %}">
+    <meta property="og:image" content="{% block og_image %}{{ Site.BaseURL }}/static/favicon.ico{% endblock %}">
+    <meta property="og:site_name" content="{{ Site.Title }}">
+
+    {# Twitter Card #}
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{% block twitter_title %}{{ Site.Title }}{% endblock %}">
+    <meta name="twitter:description" content="{% block twitter_description %}{{ Site.Description }}{% endblock %}">
+    <meta name="twitter:image" content="{% block twitter_image %}{{ Site.BaseURL }}/static/favicon.ico{% endblock %}">
 
     {# 样式 #}
     <link crossorigin="anonymous" href="/static/style.css" rel="preload stylesheet" as="style">

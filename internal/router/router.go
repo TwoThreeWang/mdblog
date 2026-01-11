@@ -20,6 +20,11 @@ func SetupRouter() *gin.Engine {
 	r.Static("/static", filepath.Join("themes", pkg.AppConfig.Theme, "static"))
 	r.Static("/admin-static", "admin/static")
 
+	r.GET("/robots.txt", func(c *gin.Context) {
+		robots := fmt.Sprintf("User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml", pkg.AppConfig.Site.BaseURL)
+		c.String(http.StatusOK, robots)
+	})
+
 	// Frontend routes - 首页（第一页）
 	r.GET("/", func(c *gin.Context) {
 		renderHomePage(c, 1)

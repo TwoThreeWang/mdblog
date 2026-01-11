@@ -26,3 +26,4 @@ tmp/
 *.swp
 *.swo
 *.md
+.DS_Store

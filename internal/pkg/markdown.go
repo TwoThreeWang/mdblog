@@ -31,6 +31,8 @@ type Post struct {
 	CoverImage  string
 	WordCount   int
 	ReadingTime int
+	Keywords    []string
+	Description string
 }
 
 var mdProcessor goldmark.Markdown
@@ -187,6 +189,20 @@ func ParseMarkdownMeta(path string) (*Post, error) {
 		}
 	}
 
+	// 解析 Keywords
+	if keywords, ok := metaData["keywords"].([]interface{}); ok {
+		for _, k := range keywords {
+			if ks, ok := k.(string); ok {
+				post.Keywords = append(post.Keywords, ks)
+			}
+		}
+	}
+
+	// 解析 Description
+	if desc, ok := metaData["description"].(string); ok {
+		post.Description = desc
+	}
+
 	// Category 逻辑
 	cleanPath := filepath.Clean(path)
 	baseBlogPath := filepath.Join("content", "blog")
@@ -287,6 +303,18 @@ func ParseMarkdownFile(path string) (*Post, error) {
 				post.Tags = append(post.Tags, ts)
 			}
 		}
+	}
+
+	if keywords, ok := metaData["keywords"].([]interface{}); ok {
+		for _, k := range keywords {
+			if ks, ok := k.(string); ok {
+				post.Keywords = append(post.Keywords, ks)
+			}
+		}
+	}
+
+	if desc, ok := metaData["description"].(string); ok {
+		post.Description = desc
 	}
 
 	// Category Logic: Calculate relative path from "content/blog"
