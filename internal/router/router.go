@@ -206,9 +206,20 @@ func SetupRouter() *gin.Engine {
 	admin.GET("/", func(c *gin.Context) {
 		cats, _ := pkg.ListCategories()
 		pages, _ := pkg.ListPages()
-		// Dashboard 仅显示概览，不再默认传递 Posts 列表
-		// 传递部分最近文章用于"最近动态"显示
-		recentPosts := pkg.Posts
+
+		// 排序 Pages
+		sort.Slice(pages, func(i, j int) bool {
+			return pages[i].Date.After(pages[j].Date)
+		})
+
+		// 复制并排序文章
+		posts := make([]*pkg.Post, len(pkg.Posts))
+		copy(posts, pkg.Posts)
+		sort.Slice(posts, func(i, j int) bool {
+			return posts[i].Date.After(posts[j].Date)
+		})
+
+		recentPosts := posts
 		if len(recentPosts) > 5 {
 			recentPosts = recentPosts[:5]
 		}
@@ -228,8 +239,16 @@ func SetupRouter() *gin.Engine {
 	// New Route: Manage Posts
 	admin.GET("/posts", func(c *gin.Context) {
 		cats, _ := pkg.ListCategories()
+
+		// 复制并排序文章
+		posts := make([]*pkg.Post, len(pkg.Posts))
+		copy(posts, pkg.Posts)
+		sort.Slice(posts, func(i, j int) bool {
+			return posts[i].Date.After(posts[j].Date)
+		})
+
 		err := theme.AdminTemplates.ExecuteTemplate(c.Writer, "admin-posts.html", gin.H{
-			"Posts":      pkg.Posts,
+			"Posts":      posts,
 			"Categories": cats,
 			"Tab":        "posts",
 		})
@@ -280,6 +299,12 @@ func SetupRouter() *gin.Engine {
 	// Page Management
 	admin.GET("/pages", func(c *gin.Context) {
 		pages, _ := pkg.ListPages()
+
+		// 排序 Pages
+		sort.Slice(pages, func(i, j int) bool {
+			return pages[i].Date.After(pages[j].Date)
+		})
+
 		err := theme.AdminTemplates.ExecuteTemplate(c.Writer, "admin-pages.html", gin.H{
 			"Pages": pages,
 			"Tab":   "pages",
@@ -365,8 +390,18 @@ func SetupRouter() *gin.Engine {
 			return
 		}
 		pkg.InvalidateCache(path)
-		pkg.LoadAllPosts()
-		pkg.InitSearchIndex()
+
+		// 只重新加载被修改的文章，而不是全部
+		if err := pkg.ReloadSinglePost(path); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+
+		// 只更新该文章的搜索索引
+		if post, ok := pkg.PostsMap[strings.ToLower(filepath.Base(filepath.Dir(path))+"/"+strings.TrimSuffix(filepath.Base(path), ".md"))]; ok {
+			pkg.UpdateSearchIndexForPost(post)
+		}
+
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
 

@@ -3,6 +3,6 @@ search:
     index_path: blog.bleve
 site:
     base_url: http://localhost:8080
-    description: A high-performance blog powered by Go
+    description: 有福同享
     title: 福利门
 theme: fulidoor

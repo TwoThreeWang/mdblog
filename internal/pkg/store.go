@@ -101,6 +101,50 @@ func InitSearchIndex() {
 	}
 }
 
+// ReloadSinglePost 只重新加载单篇文章，更新 Posts 和 PostsMap
+func ReloadSinglePost(filePath string) error {
+	storeLock.Lock()
+	defer storeLock.Unlock()
+
+	post, err := ParseMarkdownFile(filePath)
+	if err != nil {
+		return err
+	}
+
+	key := strings.ToLower(post.Category + "/" + post.Slug)
+
+	// 查找并更新现有文章
+	found := false
+	for i, p := range Posts {
+		if p.FilePath == filePath {
+			Posts[i] = post
+			found = true
+			break
+		}
+	}
+
+	// 如果未找到（新文章），追加到列表
+	if !found {
+		Posts = append(Posts, post)
+	}
+
+	// 更新 Map
+	PostsMap[key] = post
+
+	log.Printf("Reloaded single post: %s", filePath)
+	return nil
+}
+
+// UpdateSearchIndexForPost 只更新单篇文章的搜索索引
+func UpdateSearchIndexForPost(post *Post) {
+	if Index == nil {
+		return
+	}
+	key := strings.ToLower(post.Category + "/" + post.Slug)
+	Index.Index(key, post)
+	log.Printf("Updated search index for: %s", key)
+}
+
 func SearchPosts(query string) ([]*Post, error) {
 	searchQuery := bleve.NewMatchQuery(query)
 	searchRequest := bleve.NewSearchRequest(searchQuery)
